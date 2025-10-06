@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Northeast Syria: Education Sector Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutral Palette -->
+    <!-- Application Structure Plan: A thematic, dashboard-style SPA is chosen for optimal usability. The structure avoids a linear report format in favor of an interactive experience. A fixed top navigation allows users to jump to key themes: Overview, Governorate Deep Dive, Key Challenges, and Recommendations. The core of the app is the 'Governorate Deep Dive' which uses filter buttons to dynamically update all charts and stats on the page. This allows for direct, at-a-glance comparison between governorates, which is a key analytical task. This structure is designed to empower users to explore the data according to their own questions rather than following a prescribed path, making the complex information more accessible and digestible. -->
+    <!-- Visualization & Content Choices: Data from the report is translated into interactive visualizations to meet specific goals. 1) Demographics: Bar charts (Chart.js) to compare enrollment vs. out-of-school numbers. Goal: Compare. Interaction: Filter by governorate. 2) Infrastructure: Grouped bar charts (Chart.js) for school status/damage. Goal: Compare. Interaction: Filter. 3) Barriers: A tabbed interface (HTML/JS) to organize complex qualitative data. Goal: Organize. Interaction: Click to reveal info for specific vulnerable groups. 4) Recommendations: Filterable cards (HTML/JS). Goal: Organize. Interaction: Timeframe buttons. This approach uses the best tool for each data type, prioritizing clarity and user engagement over static text. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .nav-link.active {
+            color: #2563eb;
+            border-bottom: 2px solid #2563eb;
+        }
+        .kpi-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .filter-btn {
+            transition: all 0.3s ease;
+        }
+        .filter-btn.active {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .tab.active {
+            border-color: #2563eb;
+            color: #2563eb;
+            background-color: #dbeafe;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-900">Education Analysis: NE Syria</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a id="nav-overview" class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium active">Overview</a>
+                        <a id="nav-deepdive" class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Governorate Deep Dive</a>
+                        <a id="nav-challenges" class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Key Challenges</a>
+                        <a id="nav-recommendations" class="nav-link text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Recommendations</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <select id="mobile-nav" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                        <option value="overview">Overview</option>
+                        <option value="deepdive">Deep Dive</option>
+                        <option value="challenges">Challenges</option>
+                        <option value="recommendations">Recommendations</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <section id="overview" class="space-y-8">
+            <div class="text-center">
+                <h2 class="text-3xl font-bold text-gray-900">Sector Overview</h2>
+                <p class="mt-2 text-lg text-gray-600">High-level insights into the education situation across Hasakeh, Raqqa, and Deir ez-Zor.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="kpi-card p-6 flex flex-col items-center justify-center text-center">
+                    <span class="text-4xl font-bold text-blue-600" id="total-oos">...</span>
+                    <p class="mt-2 text-sm font-medium text-gray-500">Out-of-School Children</p>
+                </div>
+                <div class="kpi-card p-6 flex flex-col items-center justify-center text-center">
+                    <span class="text-4xl font-bold text-red-600" id="total-damaged">...</span>
+                    <p class="mt-2 text-sm font-medium text-gray-500">Schools Damaged (Partial/Severe)</p>
+                </div>
+                <div class="kpi-card p-6 flex flex-col items-center justify-center text-center">
+                    <span class="text-4xl font-bold text-yellow-600" id="avg-str">...</span>
+                    <p class="mt-2 text-sm font-medium text-gray-500">Avg. Student-Teacher Ratio</p>
+                </div>
+                <div class="kpi-card p-6 flex flex-col items-center justify-center text-center">
+                    <span class="text-4xl font-bold text-green-600" id="total-functional">...</span>
+                    <p class="mt-2 text-sm font-medium text-gray-500">Functional Schools</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="deepdive" class="space-y-8 pt-12 hidden">
+             <div class="text-center">
+                <h2 class="text-3xl font-bold text-gray-900">Governorate Deep Dive</h2>
+                <p class="mt-2 text-lg text-gray-600">Filter the data to analyze and compare key indicators by governorate. Select a location below to update all charts and figures in this section.</p>
+            </div>
+            <div id="governorate-filters" class="flex justify-center space-x-2 sm:space-x-4 pt-4">
+                <button class="filter-btn active font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-gov="All">All Governorates</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-gov="Hasakeh">Hasakeh</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-gov="Raqqa">Raqqa</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-gov="Deir ez-Zor">Deir ez-Zor</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-1 text-center">Enrollment Status</h3>
+                    <p class="text-sm text-gray-500 text-center mb-4">Comparison of enrolled vs. out-of-school children by gender.</p>
+                    <div class="chart-container">
+                        <canvas id="enrollmentChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-1 text-center">School Infrastructure</h3>
+                    <p class="text-sm text-gray-500 text-center mb-4">Breakdown of school functionality and damage levels.</p>
+                    <div class="chart-container">
+                        <canvas id="infrastructureChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-1 text-center">Learning Environment</h3>
+                     <p class="text-sm text-gray-500 text-center mb-4">Key ratios impacting the quality of education.</p>
+                    <div class="chart-container">
+                        <canvas id="learningEnvChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-1 text-center">Exam Performance</h3>
+                     <p class="text-sm text-gray-500 text-center mb-4">Pass rates from the latest public examinations, by gender.</p>
+                    <div class="chart-container">
+                        <canvas id="examChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="challenges" class="space-y-8 pt-12 hidden">
+            <div class="text-center">
+                <h2 class="text-3xl font-bold text-gray-900">Key Challenges & Barriers</h2>
+                <p class="mt-2 text-lg text-gray-600">Analysis of WASH conditions and barriers faced by vulnerable groups.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-center">School WASH Functionality</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-base font-medium text-blue-700">Hasakeh</span>
+                                <span class="text-sm font-medium text-blue-700" id="wash-hasakeh-val">...%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4"><div id="wash-hasakeh-bar" class="bg-blue-600 h-4 rounded-full" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-base font-medium text-green-700">Raqqa</span>
+                                <span class="text-sm font-medium text-green-700" id="wash-raqqa-val">...%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4"><div id="wash-raqqa-bar" class="bg-green-600 h-4 rounded-full" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-base font-medium text-yellow-700">Deir ez-Zor</span>
+                                <span class="text-sm font-medium text-yellow-700" id="wash-deir-val">...%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4"><div id="wash-deir-bar" class="bg-yellow-500 h-4 rounded-full" style="width: 0%"></div></div>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-xs text-gray-500 text-center">Average functionality across Water, Sanitation, and Handwashing facilities.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Barriers for Vulnerable Groups</h3>
+                    <div class="mb-4 border-b border-gray-200">
+                        <nav class="-mb-px flex space-x-4" aria-label="Tabs">
+                            <button class="tab active whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm" data-tab="girls">Girls</button>
+                            <button class="tab text-gray-500 hover:text-gray-700 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent" data-tab="cwd">Children w/ Disabilities</button>
+                            <button class="tab text-gray-500 hover:text-gray-700 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent" data-tab="idps">IDPs/Returnees</button>
+                        </nav>
+                    </div>
+                    <div id="tab-content" class="text-gray-600">
+                        <!-- Content will be injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="recommendations" class="space-y-8 pt-12 hidden">
+            <div class="text-center">
+                <h2 class="text-3xl font-bold text-gray-900">Actionable Recommendations</h2>
+                <p class="mt-2 text-lg text-gray-600">Prioritized actions to address identified gaps and risks in the education sector.</p>
+            </div>
+            <div id="rec-filters" class="flex justify-center space-x-2 sm:space-x-4 pt-4">
+                <button class="filter-btn active font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-rec="all">All</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-rec="short">Short-Term (0-6m)</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-rec="mid">Mid-Term (6-12m)</button>
+                <button class="filter-btn font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-gray-200" data-rec="long">Long-Term (12-24m)</button>
+            </div>
+            <div id="rec-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-8">
+                <!-- Recommendations will be injected by JS -->
+            </div>
+        </section>
+        
+    </main>
+
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2025 Education Sector Analysis. Data is illustrative and for demonstration purposes only.</p>
+        </div>
+    </footer>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const mockData = {
+        'All': {
+            demographics: { enrolled_m: 295000, enrolled_f: 285000, oos_m: 85000, oos_f: 95000 },
+            infrastructure: { total: 4200, functional: 2900, non_functional: 1300, damaged_none: 2500, damaged_partial: 1200, damaged_severe: 500 },
+            workforce: { students: 580000, teachers: 20000, classrooms: 15000 },
+            exams: { attendees_m: 45000, attendees_f: 43000, pass_m: 29000, pass_f: 27000 }
+        },
+        'Hasakeh': {
+            demographics: { enrolled_m: 120000, enrolled_f: 115000, oos_m: 30000, oos_f: 35000 },
+            infrastructure: { total: 1800, functional: 1300, non_functional: 500, damaged_none: 1100, damaged_partial: 500, damaged_severe: 200 },
+            workforce: { students: 235000, teachers: 8500, classrooms: 6500 },
+            exams: { attendees_m: 20000, attendees_f: 19000, pass_m: 13500, pass_f: 12500 },
+            wash: { water: 75, sanitation: 60, handwashing: 65 }
+        },
+        'Raqqa': {
+            demographics: { enrolled_m: 90000, enrolled_f: 88000, oos_m: 25000, oos_f: 28000 },
+            infrastructure: { total: 1300, functional: 800, non_functional: 500, damaged_none: 700, damaged_partial: 400, damaged_severe: 200 },
+            workforce: { students: 178000, teachers: 6000, classrooms: 4500 },
+            exams: { attendees_m: 13000, attendees_f: 12000, pass_m: 8000, pass_f: 7500 },
+            wash: { water: 60, sanitation: 50, handwashing: 55 }
+        },
+        'Deir ez-Zor': {
+            demographics: { enrolled_m: 85000, enrolled_f: 82000, oos_m: 30000, oos_f: 32000 },
+            infrastructure: { total: 1100, functional: 800, non_functional: 300, damaged_none: 700, damaged_partial: 300, damaged_severe: 100 },
+            workforce: { students: 167000, teachers: 5500, classrooms: 4000 },
+            exams: { attendees_m: 12000, attendees_f: 12000, pass_m: 7500, pass_f: 7000 },
+            wash: { water: 55, sanitation: 45, handwashing: 50 }
+        }
+    };
+    
+    const challengesData = {
+        girls: {
+            title: 'Barriers for Girls',
+            points: [
+                'Lack of female teachers in higher grades.',
+                'Inadequate and unsafe WASH facilities, particularly for menstrual health management.',
+                'Social norms promoting early marriage over continued education.',
+                'Increased household chores and caregiving responsibilities.'
+            ]
+        },
+        cwd: {
+            title: 'Barriers for Children with Disabilities',
+            points: [
+                'Physical inaccessibility of school buildings (no ramps, accessible latrines).',
+                'Lack of trained teachers and specialized learning materials.',
+                'Stigma and discrimination from peers and community members.',
+                'Limited availability of assistive devices.'
+            ]
+        },
+        idps: {
+            title: 'Barriers for IDPs & Returnees',
+            points: [
+                'Missing or unrecognized civil documentation and school certificates.',
+                'Overcrowded classrooms in areas with high returnee populations.',
+                'Curriculum differences between areas of displacement and origin.',
+                'Financial barriers to affording school supplies and transport.'
+            ]
+        }
+    };
+
+    const recommendationsData = [
+        { title: 'Launch Back-to-Learning Campaigns', term: 'short', description: 'Targeted community campaigns to encourage enrollment, especially for girls and out-of-school children.' },
+        { title: 'Emergency School Rehabilitation', term: 'short', description: 'Focus on light repairs to classrooms and WASH facilities to quickly increase functional learning spaces.' },
+        { title: 'Teacher Training on MHPSS', term: 'short', description: 'Provide teachers with basic Mental Health and Psychosocial Support skills to help students cope with trauma.' },
+        { title: 'Distribute Teaching & Learning Kits', term: 'mid', description: 'Procure and distribute essential materials, including textbooks and stationery, to students and teachers.' },
+        { title: 'Establish Accelerated Learning Programs', term: 'mid', description: 'Create catch-up programs for children who have missed significant periods of schooling.' },
+        { title: 'Improve Teacher Payroll Systems', term: 'long', description: 'Work with local authorities to establish regular and reliable payment systems for teachers to reduce attrition.' },
+        { title: 'Develop Inclusive Education Policies', term: 'long', description: 'Support authorities in creating policies for the inclusion of children with disabilities.' },
+        { title: 'Invest in EMIS', term: 'long', description: 'Strengthen the Education Management Information System for better data collection, planning, and monitoring.' },
+        { title: 'Construct New Permanent Classrooms', term: 'long', description: 'Build additional classrooms in areas with high population density and overcrowding to improve learning environments.' }
+    ];
+
+    let enrollmentChart, infrastructureChart, learningEnvChart, examChart;
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        let label = context.dataset.label || '';
+                        if (label) {
+                            label += ': ';
+                        }
+                        if (context.parsed.y !== null) {
+                            label += new Intl.NumberFormat('en-US').format(context.parsed.y);
+                        }
+                        return label;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value >= 1000 ? (value / 1000) + 'k' : value;
+                    }
+                }
+            }
+        }
+    };
+
+    function createCharts() {
+        const enrollmentCtx = document.getElementById('enrollmentChart').getContext('2d');
+        enrollmentChart = new Chart(enrollmentCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: chartOptions
+        });
+
+        const infrastructureCtx = document.getElementById('infrastructureChart').getContext('2d');
+        infrastructureChart = new Chart(infrastructureCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: chartOptions
+        });
+        
+        const learningEnvCtx = document.getElementById('learningEnvChart').getContext('2d');
+        learningEnvChart = new Chart(learningEnvCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: chartOptions.plugins,
+                scales: {
+                    x: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        const examCtx = document.getElementById('examChart').getContext('2d');
+        examChart = new Chart(examCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: { ...chartOptions, 
+                scales: { 
+                    y: { ...chartOptions.scales.y,
+                        ticks: { callback: (value) => value + '%' } 
+                    } 
+                } 
+            }
+        });
+    }
+
+    function updateDashboard(gov = 'All') {
+        const data = mockData[gov];
+
+        updateEnrollmentChart(data);
+        updateInfrastructureChart(data);
+        updateLearningEnvChart(data);
+        updateExamChart(data);
+    }
+    
+    function updateOverview() {
+        const data = mockData['All'];
+        const oos_total = data.demographics.oos_m + data.demographics.oos_f;
+        const damaged_total = data.infrastructure.damaged_partial + data.infrastructure.damaged_severe;
+        const str = Math.round(data.workforce.students / data.workforce.teachers);
+
+        document.getElementById('total-oos').textContent = (oos_total / 1000).toFixed(0) + 'k';
+        document.getElementById('total-damaged').textContent = new Intl.NumberFormat().format(damaged_total);
+        document.getElementById('avg-str').textContent = str + ':1';
+        document.getElementById('total-functional').textContent = new Intl.NumberFormat().format(data.infrastructure.functional);
+    }
+    
+    function updateEnrollmentChart(data) {
+        enrollmentChart.data.labels = ['Male', 'Female'];
+        enrollmentChart.data.datasets = [
+            {
+                label: 'Enrolled',
+                data: [data.demographics.enrolled_m, data.demographics.enrolled_f],
+                backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                borderColor: 'rgba(59, 130, 246, 1)',
+                borderWidth: 1
+            },
+            {
+                label: 'Out-of-School',
+                data: [data.demographics.oos_m, data.demographics.oos_f],
+                backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                borderColor: 'rgba(239, 68, 68, 1)',
+                borderWidth: 1
+            }
+        ];
+        enrollmentChart.update();
+    }
+
+    function updateInfrastructureChart(data) {
+        infrastructureChart.data.labels = ['Status', 'Damage'];
+        infrastructureChart.data.datasets = [
+            {
+                label: 'Functional / No Damage',
+                data: [data.infrastructure.functional, data.infrastructure.damaged_none],
+                backgroundColor: 'rgba(16, 185, 129, 0.7)',
+            },
+            {
+                label: 'Non-Functional / Partial Damage',
+                data: [data.infrastructure.non_functional, data.infrastructure.damaged_partial],
+                backgroundColor: 'rgba(245, 158, 11, 0.7)',
+            },
+            {
+                label: 'Severe Damage',
+                data: [0, data.infrastructure.damaged_severe],
+                backgroundColor: 'rgba(220, 38, 38, 0.7)',
+            }
+        ];
+        infrastructureChart.update();
+    }
+    
+    function updateLearningEnvChart(data) {
+        const str = data.workforce.teachers > 0 ? Math.round(data.workforce.students / data.workforce.teachers) : 0;
+        const scr = data.workforce.classrooms > 0 ? Math.round(data.workforce.students / data.workforce.classrooms) : 0;
+        
+        learningEnvChart.data.labels = ['Student-Classroom Ratio', 'Student-Teacher Ratio'];
+        learningEnvChart.data.datasets = [{
+            label: 'Ratio',
+            data: [scr, str],
+            backgroundColor: ['rgba(139, 92, 246, 0.7)', 'rgba(234, 88, 12, 0.7)'],
+            borderColor: ['rgba(139, 92, 246, 1)', 'rgba(234, 88, 12, 1)'],
+            borderWidth: 1
+        }];
+        learningEnvChart.options.plugins.legend.display = false;
+        learningEnvChart.update();
+    }
+
+    function updateExamChart(data) {
+        const pass_rate_m = data.exams.attendees_m > 0 ? (data.exams.pass_m / data.exams.attendees_m * 100).toFixed(1) : 0;
+        const pass_rate_f = data.exams.attendees_f > 0 ? (data.exams.pass_f / data.exams.attendees_f * 100).toFixed(1) : 0;
+        
+        examChart.data.labels = ['Male Pass Rate', 'Female Pass Rate'];
+        examChart.data.datasets = [{
+            label: 'Pass Rate (%)',
+            data: [pass_rate_m, pass_rate_f],
+            backgroundColor: ['rgba(34, 197, 94, 0.7)', 'rgba(217, 70, 239, 0.7)'],
+            borderColor: ['rgba(34, 197, 94, 1)', 'rgba(217, 70, 239, 1)'],
+            borderWidth: 1
+        }];
+        examChart.options.plugins.legend.display = false;
+        examChart.update();
+    }
+
+    function updateWashBars() {
+        Object.keys(mockData).forEach(gov => {
+            if (mockData[gov].wash) {
+                const avg = (mockData[gov].wash.water + mockData[gov].wash.sanitation + mockData[gov].wash.handwashing) / 3;
+                const gov_lower = gov.toLowerCase().split(' ')[0];
+                document.getElementById(`wash-${gov_lower}-bar`).style.width = `${avg}%`;
+                document.getElementById(`wash-${gov_lower}-val`).textContent = `${avg.toFixed(0)}%`;
+            }
+        });
+    }
+
+    function displayTabContent(tabKey) {
+        const content = challengesData[tabKey];
+        const container = document.getElementById('tab-content');
+        let html = `<h4 class="font-semibold text-lg mb-2">${content.title}</h4><ul class="list-disc pl-5 space-y-1">`;
+        content.points.forEach(point => {
+            html += `<li>${point}</li>`;
+        });
+        html += '</ul>';
+        container.innerHTML = html;
+        
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`.tab[data-tab="${tabKey}"]`).classList.add('active');
+    }
+
+    function displayRecommendations(term = 'all') {
+        const container = document.getElementById('rec-container');
+        container.innerHTML = '';
+        const filteredData = (term === 'all') ? recommendationsData : recommendationsData.filter(r => r.term === term);
+        
+        if(filteredData.length === 0) {
+            container.innerHTML = `<p class="text-gray-500 md:col-span-2 lg:col-span-3 text-center">No recommendations for this timeframe.</p>`;
+            return;
+        }
+
+        filteredData.forEach(rec => {
+            let termClass = 'bg-blue-100 text-blue-800';
+            if(rec.term === 'mid') termClass = 'bg-yellow-100 text-yellow-800';
+            if(rec.term === 'long') termClass = 'bg-red-100 text-red-800';
+
+            const card = `
+                <div class="bg-white p-6 rounded-lg shadow-md flex flex-col">
+                    <h4 class="text-lg font-semibold text-gray-900">${rec.title}</h4>
+                    <p class="text-gray-600 mt-2 flex-grow">${rec.description}</p>
+                    <div class="mt-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${termClass}">
+                            ${rec.term.charAt(0).toUpperCase() + rec.term.slice(1)}-Term
+                        </span>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += card;
+        });
+    }
+
+    document.getElementById('governorate-filters').addEventListener('click', (e) => {
+        if (e.target.tagName === 'BUTTON') {
+            const gov = e.target.dataset.gov;
+            updateDashboard(gov);
+            document.querySelectorAll('#governorate-filters .filter-btn').forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
+        }
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            displayTabContent(e.target.dataset.tab);
+        });
+    });
+
+    document.getElementById('rec-filters').addEventListener('click', (e) => {
+        if (e.target.tagName === 'BUTTON') {
+            const term = e.target.dataset.rec;
+            displayRecommendations(term);
+            document.querySelectorAll('#rec-filters .filter-btn').forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
+        }
+    });
+    
+    const sections = ['overview', 'deepdive', 'challenges', 'recommendations'];
+    
+    function navigateToSection(id) {
+        sections.forEach(secId => {
+            document.getElementById(secId).classList.add('hidden');
+        });
+        document.getElementById(id).classList.remove('hidden');
+        
+        document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+        document.getElementById(`nav-${id}`).classList.add('active');
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            navigateToSection(e.target.id.split('-')[1]);
+        });
+    });
+    
+    document.getElementById('mobile-nav').addEventListener('change', (e) => {
+        navigateToSection(e.target.value);
+    });
+
+    createCharts();
+    updateOverview();
+    updateDashboard('All');
+    updateWashBars();
+    displayTabContent('girls');
+    displayRecommendations('all');
+});
+</script>
+</body>
+</html>
+
